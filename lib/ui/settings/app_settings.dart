@@ -18,6 +18,9 @@ class AppSettings {
   /// Active glass rendering quality tier.
   final GlassQuality glassQuality;
 
+  /// Active Home Look visual mode (`follow`, `vivid`, `dark`, `light`).
+  final String homeLook;
+
   /// Whether animations and motion transitions are disabled.
   final bool reduceMotion;
 
@@ -231,6 +234,7 @@ class AppSettings {
     this.language = 'en',
     this.userName = '',
     this.glassQuality = GlassQuality.full,
+    String homeLook = 'follow',
     this.reduceMotion = false,
     this.reduceEffectsOnBattery = true,
     this.sidebarCompact = false,
@@ -293,7 +297,12 @@ class AppSettings {
     this.updateAutoCheckEnabled = true,
     int updateLastCheckMs = 0,
     this.updateSkippedVersion = '',
-  }) : updateLastCheckMs = updateLastCheckMs < 0 ? 0 : updateLastCheckMs,
+  }) : homeLook = (homeLook == 'vivid' ||
+                homeLook == 'dark' ||
+                homeLook == 'light')
+            ? homeLook
+            : 'follow',
+        updateLastCheckMs = updateLastCheckMs < 0 ? 0 : updateLastCheckMs,
         replayGainPreampDb = replayGainPreampDb < -15.0
             ? -15.0
             : (replayGainPreampDb > 15.0 ? 15.0 : replayGainPreampDb),
@@ -348,6 +357,7 @@ class AppSettings {
     String? language,
     String? userName,
     GlassQuality? glassQuality,
+    String? homeLook,
     bool? reduceMotion,
     bool? reduceEffectsOnBattery,
     bool? sidebarCompact,
@@ -425,6 +435,7 @@ class AppSettings {
       language: language ?? this.language,
       userName: userName ?? this.userName,
       glassQuality: glassQuality ?? this.glassQuality,
+      homeLook: homeLook ?? this.homeLook,
       reduceMotion: reduceMotion ?? this.reduceMotion,
       reduceEffectsOnBattery:
           reduceEffectsOnBattery ?? this.reduceEffectsOnBattery,
@@ -590,7 +601,8 @@ class AppSettings {
           mapEquals(shortcutOverrides, other.shortcutOverrides) &&
           updateAutoCheckEnabled == other.updateAutoCheckEnabled &&
           updateLastCheckMs == other.updateLastCheckMs &&
-          updateSkippedVersion == other.updateSkippedVersion;
+          updateSkippedVersion == other.updateSkippedVersion &&
+          homeLook == other.homeLook;
 
   @override
   int get hashCode => Object.hashAll([
@@ -662,5 +674,6 @@ class AppSettings {
         updateAutoCheckEnabled,
         updateLastCheckMs,
         updateSkippedVersion,
+        homeLook,
       ]);
 }

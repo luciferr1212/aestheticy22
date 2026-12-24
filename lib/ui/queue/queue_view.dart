@@ -13,6 +13,7 @@ import '../l10n/number_format.dart';
 import '../settings/settings_store.dart';
 import '../shell/app_navigator.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_palette.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
 import 'queue_content.dart';
@@ -339,7 +340,9 @@ class _QueueViewState extends State<QueueView> {
                 children: [
                   Text(
                     context.t('queue.title'),
-                    style: AppTypography.display,
+                    style: AppTypography.display.copyWith(
+                      color: AppPalette.of(context).text,
+                    ),
                   ),
                   const SizedBox(height: 4),
                   Wrap(
@@ -353,8 +356,10 @@ class _QueueViewState extends State<QueueView> {
                               })
                             : context.t('queue.noUpcoming'),
                         key: const Key('queue_header_count'),
-                        style: AppTypography.body
-                            .copyWith(color: AppColors.textSecondary),
+                        style: AppTypography.body.copyWith(
+                          color: AppPalette.of(context).text2,
+                          fontFeatures: AppTypography.tabularFeatures,
+                        ),
                       ),
                       if (hasUpcoming && upcomingDuration > Duration.zero) ...[
                         Text(

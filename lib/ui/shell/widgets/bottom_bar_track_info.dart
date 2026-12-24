@@ -10,6 +10,7 @@ import '../../l10n/app_strings.dart';
 import '../../now_playing/metadata_link.dart';
 import '../../settings/settings_scope.dart';
 import '../../theme/app_colors.dart';
+import '../../theme/app_palette.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_typography.dart';
 import '../app_navigator.dart';
@@ -101,8 +102,8 @@ class BottomBarTrackInfo extends StatelessWidget {
                                 overflow: TextOverflow.ellipsis,
                                 style: AppTypography.bodyStrong.copyWith(
                                   color: hasTrack
-                                      ? AppColors.text
-                                      : AppColors.textMuted,
+                                      ? AppPalette.of(context).text
+                                      : AppPalette.of(context).text3,
                                 ),
                               ),
                             ),
@@ -153,7 +154,7 @@ class BottomBarTrackInfo extends StatelessWidget {
                             return MetadataLink(
                               text: artist,
                               style: AppTypography.caption.copyWith(
-                                color: AppColors.textSecondary,
+                                color: AppPalette.of(context).text2,
                               ),
                               reduceMotion: SettingsScope.maybeOf(context)
                                       ?.settings
@@ -196,7 +197,7 @@ class BottomBarTrackInfo extends StatelessWidget {
   }
 
   Widget _buildCover(String? coverKey) {
-    final dim = compact ? 36.0 : 52.0;
+    final dim = compact ? 36.0 : 56.0;
     Widget imageWidget;
     File? coverFile;
     if (coverKey != null && coverKey.isNotEmpty) {
@@ -215,8 +216,8 @@ class BottomBarTrackInfo extends StatelessWidget {
         width: dim,
         height: dim,
         fit: BoxFit.cover,
-        cacheWidth: 104,
-        cacheHeight: 104,
+        cacheWidth: 112,
+        cacheHeight: 112,
         errorBuilder: (_, _, _) => _buildPlaceholder(),
       );
     } else {
@@ -224,7 +225,7 @@ class BottomBarTrackInfo extends StatelessWidget {
     }
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(AppSpacing.r10),
+      borderRadius: BorderRadius.circular(compact ? AppSpacing.r10 : AppSpacing.r14),
       child: SizedBox(
         width: dim,
         height: dim,
@@ -234,18 +235,22 @@ class BottomBarTrackInfo extends StatelessWidget {
   }
 
   Widget _buildPlaceholder() {
-    final dim = compact ? 36.0 : 52.0;
+    final dim = compact ? 36.0 : 56.0;
     return Container(
       width: dim,
       height: dim,
       decoration: BoxDecoration(
-        color: const Color(0xFF22212C),
-        borderRadius: BorderRadius.circular(AppSpacing.r10),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF2C5A60), Color(0xFF0F2630)],
+        ),
+        borderRadius: BorderRadius.circular(compact ? AppSpacing.r10 : AppSpacing.r14),
       ),
       child: Center(
         child: Icon(
-          Icons.music_note,
-          color: Colors.white24,
+          Icons.music_note_rounded,
+          color: Colors.white38,
           size: compact ? 18 : 24,
         ),
       ),

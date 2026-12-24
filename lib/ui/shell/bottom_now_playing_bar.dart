@@ -48,9 +48,10 @@ class BottomNowPlayingBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GlassSurface(
-      borderRadius: 24.0,
+      density: GlassDensity.playerBar,
+      borderRadius: 26.0,
       height: 84.0,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final isTight = constraints.maxWidth < 500;

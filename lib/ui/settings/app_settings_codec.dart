@@ -5,6 +5,7 @@ Map<String, Object?> _appSettingsToJson(AppSettings settings) {
     'language': settings.language,
     'userName': settings.userName,
     'glassQuality': settings.glassQuality.name,
+    'homeLook': settings.homeLook,
     'reduceMotion': settings.reduceMotion,
     'reduceEffectsOnBattery': settings.reduceEffectsOnBattery,
     'sidebarCompact': settings.sidebarCompact,
@@ -89,6 +90,15 @@ AppSettings _appSettingsFromJson(Map<String, Object?>? json) {
     'off' => GlassQuality.off,
     _ => GlassQuality.full,
   };
+
+  final rawHomeLook = json['homeLook'];
+  final homeLook = (rawHomeLook is String &&
+          (rawHomeLook == 'follow' ||
+              rawHomeLook == 'vivid' ||
+              rawHomeLook == 'dark' ||
+              rawHomeLook == 'light'))
+      ? rawHomeLook
+      : 'follow';
 
   final rawMotion = json['reduceMotion'];
   final reduceMotion = rawMotion is bool ? rawMotion : false;
@@ -428,6 +438,7 @@ AppSettings _appSettingsFromJson(Map<String, Object?>? json) {
     language: language,
     userName: userName,
     glassQuality: glassQuality,
+    homeLook: homeLook,
     reduceMotion: reduceMotion,
     reduceEffectsOnBattery: reduceEffectsOnBattery,
     sidebarCompact: sidebarCompact,

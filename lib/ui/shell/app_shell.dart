@@ -40,6 +40,7 @@ import '../settings/widgets/output_device_picker_dialog.dart';
 import '../update/update_scope.dart';
 import 'ambient_background.dart';
 import 'app_navigator.dart';
+import 'app_title_bar.dart';
 import 'bottom_now_playing_bar.dart';
 import 'global_playback_keys.dart';
 import 'safe_read_only_banner.dart';
@@ -202,6 +203,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   bool? _lastIgnoreLeadingArticles;
   String? _lastSortScriptOrder;
   String? _lastSortLanguage;
+  bool _isWindowMaximized = false;
   StreamSubscription<AudioDevice>? _deviceLossSub;
 
   @override
@@ -590,6 +592,49 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     );
   }
 
+  Future<void> _toggleWindowMaximize() async {
+    final win = widget.windowService;
+    if (win == null) return;
+    try {
+      final geom = await win.getGeometry();
+      if (geom.isMaximized) {
+        await win.unmaximize();
+        if (mounted) setState(() => _isWindowMaximized = false);
+      } else {
+        await win.maximize();
+        if (mounted) setState(() => _isWindowMaximized = true);
+      }
+    } catch (e, st) {
+      AppLogger.instance.warn(
+        'AppShell',
+        'Failed toggling window maximize state',
+        e,
+        st,
+      );
+    }
+  }
+
+  Future<void> _requestWindowClose() async {
+    final win = widget.windowService;
+    if (win == null) return;
+    try {
+      final trayCtrl = widget.trayWindowController;
+      if (trayCtrl != null &&
+          widget.settingsStore.settings.closeBehavior == 'tray') {
+        await win.hide();
+      } else {
+        await win.destroy();
+      }
+    } catch (e, st) {
+      AppLogger.instance.warn(
+        'AppShell',
+        'Failed handling window close button',
+        e,
+        st,
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_isLoadingFolders) {
@@ -666,9 +711,41 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
               child: AmbientBackground(settingsStore: widget.settingsStore),
             ),
 
-            // 2. Main structure: Sidebar + Content Column + Docked SidePanel
+            // 2. Main structure: Custom TitleBar + (Sidebar + Content Column + Docked SidePanel)
             Positioned.fill(
-              child: LayoutBuilder(
+              child: Column(
+                children: [
+                  AppTitleBar(
+                    navigator: widget.navigator,
+                    isMaximized: _isWindowMaximized,
+                    showWindowControls: widget.windowService != null,
+                    onOpenSearch: () {
+                      final artistStore = widget.artistNameStore;
+                      if (artistStore == null) return;
+                      toggleQuickSearch(
+                        context: context,
+                        repository: widget.repository,
+                        controller: widget.controller,
+                        navigator: widget.navigator,
+                        settingsStore: widget.settingsStore,
+                        artistNameStore: artistStore,
+                      );
+                    },
+                    onStartDrag: widget.windowService != null
+                        ? () => unawaited(widget.windowService!.startDragging())
+                        : null,
+                    onMinimize: widget.windowService != null
+                        ? () => unawaited(widget.windowService!.minimize())
+                        : null,
+                    onToggleMaximize: widget.windowService != null
+                        ? () => unawaited(_toggleWindowMaximize())
+                        : null,
+                    onClose: widget.windowService != null
+                        ? () => unawaited(_requestWindowClose())
+                        : null,
+                  ),
+                  Expanded(
+                    child: LayoutBuilder(
                 builder: (context, constraints) {
                   return ListenableBuilder(
                     listenable: _sidePanelController,
@@ -850,6 +927,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                     },
                   );
                 },
+                    ),
+                  ),
+                ],
               ),
             ),
           ],

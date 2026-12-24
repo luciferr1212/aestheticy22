@@ -508,15 +508,30 @@ class FullScreenViewState extends State<FullScreenView>
                               const SizedBox(width: 48),
                               Expanded(
                                 flex: 5,
-                                child: KeyedSubtree(
-                                  key: _lyricsKey,
-                                  child: LyricsView(
-                                    controller: _lyricsController,
-                                    playbackController: widget.controller,
-                                    settingsStore: widget.settingsStore,
-                                    navigator: widget.navigator,
-                                    showHeader: false,
-                                    isFullScreen: true,
+                                child: ShaderMask(
+                                  shaderCallback: (bounds) =>
+                                      const LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: [
+                                      Colors.transparent,
+                                      Colors.black,
+                                      Colors.black,
+                                      Colors.transparent,
+                                    ],
+                                    stops: [0.0, 0.16, 0.82, 1.0],
+                                  ).createShader(bounds),
+                                  blendMode: BlendMode.dstIn,
+                                  child: KeyedSubtree(
+                                    key: _lyricsKey,
+                                    child: LyricsView(
+                                      controller: _lyricsController,
+                                      playbackController: widget.controller,
+                                      settingsStore: widget.settingsStore,
+                                      navigator: widget.navigator,
+                                      showHeader: false,
+                                      isFullScreen: true,
+                                    ),
                                   ),
                                 ),
                               ),

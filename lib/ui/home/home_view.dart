@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../audio/playback_controller.dart';
+import '../../diagnostics/app_logger.dart';
 import '../../features/session/session_restorer.dart';
 import '../../features/session/session_store.dart';
 import '../../library/album_identity.dart';
@@ -13,14 +14,16 @@ import '../l10n/app_strings.dart';
 import '../library/library_data_cache.dart';
 import '../settings/settings_store.dart';
 import '../shell/app_navigator.dart';
-import '../theme/app_colors.dart';
+import '../theme/app_palette.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
 import 'home_controller.dart';
 import 'home_greeting.dart';
 import 'home_models.dart';
 import 'widgets/home_hero_card.dart';
+import 'widgets/home_look_switcher.dart';
 import 'widgets/home_media_row.dart';
+import 'widgets/home_week_card.dart';
 
 /// Calm, uncluttered 3-element Home screen:
 /// 1) Personalized time-of-day greeting + Now Playing / Resume hero card
@@ -71,6 +74,8 @@ class HomeView extends StatefulWidget {
 class _HomeViewState extends State<HomeView> {
   late final HomeController _homeController;
   late final bool _ownsController;
+  int _weekTotalMs = 0;
+  List<int> _weekDailyMs = const [0, 0, 0, 0, 0, 0, 0];
 
   @override
   void initState() {
@@ -89,6 +94,56 @@ class _HomeViewState extends State<HomeView> {
       _ownsController = true;
     }
     unawaited(_homeController.refresh());
+    unawaited(_loadWeekSummary());
+  }
+
+  Future<void> _loadWeekSummary() async {
+    try {
+      final now = _homeController.clock();
+      final todayStart = DateTime(now.year, now.month, now.day);
+      final weekStart = todayStart.subtract(const Duration(days: 6));
+      final weekEnd = todayStart.add(const Duration(days: 1));
+      final events = await widget.repository.playEventsBetween(
+        weekStart.toUtc(),
+        weekEnd.toUtc(),
+        countedOnly: true,
+      );
+      if (!mounted) return;
+      final buckets = List<int>.filled(7, 0);
+      var total = 0;
+      for (final ev in events) {
+        final local = ev.startedAt.toLocal();
+        final dayStart = DateTime(local.year, local.month, local.day);
+        final idx = dayStart.difference(weekStart).inDays;
+        if (idx >= 0 && idx < 7) {
+          buckets[idx] += ev.listenedMs;
+          total += ev.listenedMs;
+        }
+      }
+      setState(() {
+        _weekTotalMs = total;
+        _weekDailyMs = buckets;
+      });
+    } catch (e, st) {
+      AppLogger.instance.warn(
+        'HomeView',
+        'Failed loading 7-day listening summary',
+        e,
+        st,
+      );
+    }
+  }
+
+  List<String> _weekDayLabels(DateTime now, String language) {
+    const enDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const arDays = ['إث', 'ثل', 'أر', 'خم', 'جم', 'سب', 'أح'];
+    final names = language == 'ar' ? arDays : enDays;
+    final todayStart = DateTime(now.year, now.month, now.day);
+    final weekStart = todayStart.subtract(const Duration(days: 6));
+    return List<String>.generate(7, (i) {
+      final day = weekStart.add(Duration(days: i));
+      return names[(day.weekday - 1) % 7];
+    });
   }
 
   @override
@@ -154,42 +209,79 @@ class _HomeViewState extends State<HomeView> {
         final showEmptyHistory =
             _homeController.hasLoaded && _homeController.isHistoryEmpty;
 
+        final palette = AppPalette.of(context);
+        final dayLabels = _weekDayLabels(now, settings.language);
+
         return LayoutBuilder(
           builder: (context, constraints) {
-            final horizontalPad = constraints.maxWidth < 720 ? 20.0 : 32.0;
+            final horizontalPad = constraints.maxWidth < 720 ? 20.0 : 28.0;
+            final showSideBySideHero = constraints.maxWidth >= 820;
+
+            final heroCard = HomeHeroCard(
+              nowPlaying: _homeController.nowPlaying,
+              resumeSession: _homeController.resumeSession,
+              playbackController: widget.controller,
+              reduceMotion: reduceMotion,
+              onOpenNowPlaying: widget.navigator.openNowPlaying,
+              onResumeSession: _resumeSavedSession,
+              onBrowseAlbums: () =>
+                  widget.navigator.navigateTo(AppDestination.albums),
+            );
+            final weekCard = HomeWeekCard(
+              totalMs: _weekTotalMs,
+              dailyMs: _weekDailyMs,
+              dayLabels: dayLabels,
+              onTap: () => widget.navigator.navigateTo(AppDestination.stats),
+            );
+
             return SingleChildScrollView(
               padding: EdgeInsets.symmetric(
                 horizontal: horizontalPad,
-                vertical: AppSpacing.s24,
+                vertical: AppSpacing.s16,
               ),
               child: Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 1120),
+                  constraints: const BoxConstraints(maxWidth: 1180),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // Element 1: Greeting + Hero card
-                      Text(
-                        greeting,
-                        key: const Key('home_greeting_text'),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        textDirection: textDirectionFor(greeting),
-                        style: AppTypography.display.copyWith(
-                          color: AppColors.text,
-                        ),
+                      // Header: Greeting + Home Look switcher
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.end,
+                        spacing: 16,
+                        runSpacing: 12,
+                        children: [
+                          Text(
+                            greeting,
+                            key: const Key('home_greeting_text'),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            textDirection: textDirectionFor(greeting),
+                            style: AppTypography.display.copyWith(
+                              color: palette.text,
+                            ),
+                          ),
+                          HomeLookSwitcher(settingsStore: widget.settingsStore),
+                        ],
                       ),
-                      const SizedBox(height: AppSpacing.s16),
-                      HomeHeroCard(
-                        nowPlaying: _homeController.nowPlaying,
-                        resumeSession: _homeController.resumeSession,
-                        playbackController: widget.controller,
-                        reduceMotion: reduceMotion,
-                        onOpenNowPlaying: widget.navigator.openNowPlaying,
-                        onResumeSession: _resumeSavedSession,
-                        onBrowseAlbums: () =>
-                            widget.navigator.navigateTo(AppDestination.albums),
-                      ),
+                      const SizedBox(height: AppSpacing.s24),
+
+                      // Row A: Hero card + This Week 7-day bar card
+                      if (showSideBySideHero)
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(flex: 17, child: heroCard),
+                            const SizedBox(width: 20),
+                            Expanded(flex: 10, child: weekCard),
+                          ],
+                        )
+                      else ...[
+                        heroCard,
+                        const SizedBox(height: 16),
+                        weekCard,
+                      ],
 
                       if (continueAlbums.isNotEmpty) ...[
                         const SizedBox(height: AppSpacing.s32),
@@ -248,9 +340,9 @@ class _HomeViewState extends State<HomeView> {
                           key: const Key('home_empty_history'),
                           padding: const EdgeInsets.all(AppSpacing.s24),
                           decoration: BoxDecoration(
-                            color: AppColors.fillControl,
-                            borderRadius: BorderRadius.circular(AppSpacing.r16),
-                            border: Border.all(color: AppColors.borderSubtle),
+                            color: palette.glass1,
+                            borderRadius: AppSpacing.br20,
+                            border: Border.all(color: palette.stroke),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -258,13 +350,13 @@ class _HomeViewState extends State<HomeView> {
                               Text(
                                 context.t('home.emptyHistoryTitle'),
                                 style: AppTypography.title
-                                    .copyWith(color: AppColors.text),
+                                    .copyWith(color: palette.text),
                               ),
                               const SizedBox(height: AppSpacing.s8),
                               Text(
                                 context.t('home.emptyHistorySubtitle'),
                                 style: AppTypography.body.copyWith(
-                                  color: AppColors.textSecondary,
+                                  color: palette.text2,
                                 ),
                               ),
                               const SizedBox(height: AppSpacing.s16),

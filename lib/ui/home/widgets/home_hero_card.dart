@@ -8,6 +8,7 @@ import '../../l10n/app_strings.dart';
 import '../../l10n/number_format.dart';
 import '../../library/widgets/album_tiles.dart';
 import '../../theme/app_colors.dart';
+import '../../theme/app_palette.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_typography.dart';
 import '../home_models.dart';
@@ -87,9 +88,10 @@ class _HomeHeroCardState extends State<HomeHeroCard> {
     required EdgeInsetsGeometry padding,
     required Widget child,
   }) {
+    final palette = AppPalette.of(context);
     final highlightBorder = _focused
-        ? AppColors.accent
-        : (_hovered ? const Color(0x38FFFFFF) : Colors.transparent);
+        ? palette.accent
+        : (_hovered ? palette.strokeHi : palette.stroke);
 
     return Semantics(
       container: true,
@@ -97,32 +99,45 @@ class _HomeHeroCardState extends State<HomeHeroCard> {
       label: semanticLabel,
       child: GlassSurface(
         key: cardKey,
-        borderRadius: AppSpacing.r22,
+        borderRadius: AppSpacing.r28,
         density: GlassDensity.clear,
         child: AnimatedContainer(
           duration: widget.reduceMotion
               ? Duration.zero
               : const Duration(milliseconds: 140),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppSpacing.r22),
+            borderRadius: AppSpacing.br28,
+            gradient: LinearGradient(
+              begin: AlignmentDirectional.topStart,
+              end: AlignmentDirectional.bottomEnd,
+              colors: [
+                palette.b1.withAlpha(palette.isLight ? 72 : 96),
+                palette.b3.withAlpha(palette.isLight ? 48 : 56),
+              ],
+            ),
             border: Border.all(
               color: highlightBorder,
               width: _focused ? 1.5 : 1.0,
             ),
           ),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(AppSpacing.r22),
-            mouseCursor:
-                onTap != null ? SystemMouseCursors.click : SystemMouseCursors.basic,
-            hoverColor: const Color(0x0EFFFFFF),
-            focusColor: const Color(0x14FFFFFF),
-            onHover: onTap != null ? (v) => setState(() => _hovered = v) : null,
-            onFocusChange:
-                onTap != null ? (v) => setState(() => _focused = v) : null,
-            onTap: onTap,
-            child: Padding(
-              padding: padding,
-              child: child,
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: AppSpacing.br28,
+              mouseCursor: onTap != null
+                  ? SystemMouseCursors.click
+                  : SystemMouseCursors.basic,
+              hoverColor: palette.glass1,
+              focusColor: palette.glass2,
+              onHover:
+                  onTap != null ? (v) => setState(() => _hovered = v) : null,
+              onFocusChange:
+                  onTap != null ? (v) => setState(() => _focused = v) : null,
+              onTap: onTap,
+              child: Padding(
+                padding: padding,
+                child: child,
+              ),
             ),
           ),
         ),

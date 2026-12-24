@@ -1,8 +1,9 @@
 import 'dart:ui';
 
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/app_palette.dart';
 import '../theme/app_spacing.dart';
 import '../theme/dither_noise.dart';
 import 'glass_blur_budget.dart';
@@ -16,6 +17,12 @@ enum GlassDensity {
 
   /// Lighter density with 22px blur and clearer tint for Now Playing / Full screen cards.
   clear,
+
+  /// Floating sidebar rail density matching `aest.css` (`blur(24px)` + `--glass-1`).
+  sidebar,
+
+  /// Floating player bar density matching `aest.css` (`blur(36px)` + `--glass-bar`).
+  playerBar,
 }
 
 /// A layered glass surface widget adapting to the active [GlassQuality] tier.
@@ -112,16 +119,36 @@ class _GlassSurfaceState extends State<GlassSurface> {
         ? Padding(padding: widget.padding!, child: widget.child)
         : widget.child;
 
+    final palette = AppPalette.of(context);
     final Widget surface;
     switch (effectiveTier) {
       case GlassQuality.full:
-        final sigma = widget.density == GlassDensity.clear ? 22.0 : 30.0;
-        final innerTint = widget.density == GlassDensity.clear
-            ? const Color.fromRGBO(255, 255, 255, 0.08)
-            : const Color.fromRGBO(255, 255, 255, 0.16);
-        final topHighlight = widget.density == GlassDensity.clear
-            ? const Color(0x14FFFFFF)
-            : const Color(0x22FFFFFF);
+        final sigma = switch (widget.density) {
+          GlassDensity.clear => 22.0,
+          GlassDensity.sidebar => 24.0,
+          GlassDensity.playerBar => 36.0,
+          GlassDensity.regular => 30.0,
+        };
+        final innerTint = switch (widget.density) {
+          GlassDensity.clear => palette.isLight
+              ? palette.glass1
+              : const Color.fromRGBO(255, 255, 255, 0.08),
+          GlassDensity.sidebar => palette.glass1,
+          GlassDensity.playerBar => palette.glassBar,
+          GlassDensity.regular => palette.isLight
+              ? palette.glass2
+              : const Color.fromRGBO(255, 255, 255, 0.16),
+        };
+        final topHighlight = switch (widget.density) {
+          GlassDensity.clear => palette.isLight
+              ? palette.hi
+              : const Color(0x14FFFFFF),
+          GlassDensity.sidebar || GlassDensity.playerBar => palette.hi,
+          GlassDensity.regular => palette.isLight
+              ? palette.hi
+              : const Color(0x22FFFFFF),
+        };
+        final borderColor = palette.isLight ? palette.stroke : AppColors.border;
 
         surface = RepaintBoundary(
           child: Container(
@@ -130,11 +157,13 @@ class _GlassSurfaceState extends State<GlassSurface> {
             margin: widget.margin,
             decoration: BoxDecoration(
               borderRadius: rrect,
-              boxShadow: const [
+              boxShadow: [
                 BoxShadow(
-                  color: Color(0x33000000),
+                  color: palette.isLight
+                      ? const Color(0x14000000)
+                      : const Color(0x33000000),
                   blurRadius: 20.0,
-                  offset: Offset(0, 8.0),
+                  offset: const Offset(0, 8.0),
                 ),
               ],
             ),
@@ -153,7 +182,7 @@ class _GlassSurfaceState extends State<GlassSurface> {
                 child: Container(
                   decoration: BoxDecoration(
                     borderRadius: rrect,
-                    border: Border.all(color: AppColors.border, width: 1.0),
+                    border: Border.all(color: borderColor, width: 1.0),
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
@@ -162,13 +191,13 @@ class _GlassSurfaceState extends State<GlassSurface> {
                         innerTint,
                         innerTint,
                       ],
-                      stops: const [0.0, 0.18, 1.0],
+                      stops: const [0.0, 0.12, 1.0],
                     ),
                   ),
                   child: Stack(
                     fit: StackFit.passthrough,
                     children: [
-                      if (widget.enableDither)
+                      if (widget.enableDither && !palette.isLight)
                         const Positioned.fill(
                           child: DitherOverlay(),
                         ),
@@ -181,15 +210,20 @@ class _GlassSurfaceState extends State<GlassSurface> {
           ),
         );
       case GlassQuality.light:
-        final lightColors = widget.density == GlassDensity.clear
-            ? const [
-                Color.fromRGBO(52, 50, 62, 0.45),
-                Color.fromRGBO(32, 31, 40, 0.45),
-              ]
-            : const [
-                Color.fromRGBO(52, 50, 62, 0.84),
-                Color.fromRGBO(32, 31, 40, 0.88),
-              ];
+        final List<Color> lightColors;
+        if (palette.isLight) {
+          lightColors = [palette.glass3, palette.glass2];
+        } else if (widget.density == GlassDensity.clear) {
+          lightColors = const [
+            Color.fromRGBO(52, 50, 62, 0.45),
+            Color.fromRGBO(32, 31, 40, 0.45),
+          ];
+        } else {
+          lightColors = const [
+            Color.fromRGBO(52, 50, 62, 0.84),
+            Color.fromRGBO(32, 31, 40, 0.88),
+          ];
+        }
 
         surface = RepaintBoundary(
           child: Container(
@@ -198,17 +232,24 @@ class _GlassSurfaceState extends State<GlassSurface> {
             margin: widget.margin,
             decoration: BoxDecoration(
               borderRadius: rrect,
-              border: Border.all(color: const Color(0x1AFFFFFF), width: 1.0),
+              border: Border.all(
+                color: palette.isLight
+                    ? palette.stroke
+                    : const Color(0x1AFFFFFF),
+                width: 1.0,
+              ),
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: lightColors,
               ),
-              boxShadow: const [
+              boxShadow: [
                 BoxShadow(
-                  color: Color(0x47000000),
+                  color: palette.isLight
+                      ? const Color(0x14000000)
+                      : const Color(0x47000000),
                   blurRadius: 28.0,
-                  offset: Offset(0, 10.0),
+                  offset: const Offset(0, 10.0),
                 ),
               ],
             ),
@@ -217,7 +258,7 @@ class _GlassSurfaceState extends State<GlassSurface> {
               child: Stack(
                 fit: StackFit.passthrough,
                 children: [
-                  if (widget.enableDither)
+                  if (widget.enableDither && !palette.isLight)
                     const Positioned.fill(
                       child: DitherOverlay(),
                     ),
@@ -234,9 +275,12 @@ class _GlassSurfaceState extends State<GlassSurface> {
             height: widget.height,
             margin: widget.margin,
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: palette.surface,
               borderRadius: rrect,
-              border: Border.all(color: AppColors.borderSubtle, width: 1.0),
+              border: Border.all(
+                color: palette.isLight ? palette.stroke : AppColors.borderSubtle,
+                width: 1.0,
+              ),
             ),
             child: content,
           ),

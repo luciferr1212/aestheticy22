@@ -5,6 +5,7 @@ import '../glass/glass_surface.dart';
 import '../l10n/app_strings.dart';
 import '../settings/settings_store.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_palette.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
 
@@ -48,56 +49,98 @@ class _WelcomeViewState extends State<WelcomeView> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
     final userName = widget.settingsStore.settings.userName;
     final isNameEmpty = userName.isEmpty;
 
     return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 480),
-        child: GlassSurface(
-          borderRadius: AppSpacing.r22,
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              // App mark
-              Container(
-                width: 64,
-                height: 64,
-                decoration: BoxDecoration(
-                  color: AppColors.accentFill,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.border),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 480),
+          child: GlassSurface(
+            borderRadius: AppSpacing.r28,
+            padding: const EdgeInsets.all(32),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                // Gradient orb mark matching Welcome.dc.html
+                Container(
+                  width: 88,
+                  height: 88,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: SweepGradient(
+                      startAngle: 3.5,
+                      colors: [
+                        palette.b1,
+                        palette.b2,
+                        palette.b3,
+                        palette.b4,
+                        palette.b1,
+                      ],
+                    ),
+                    border: Border.all(
+                      color: const Color(0x66FFFFFF),
+                      width: 1,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withAlpha(90),
+                        blurRadius: 36,
+                        offset: const Offset(0, 14),
+                      ),
+                    ],
+                  ),
+                  child: const DecoratedBox(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: RadialGradient(
+                        center: Alignment(-0.38, -0.46),
+                        radius: 0.42,
+                        colors: [
+                          Color(0xF0FFFFFF),
+                          Color(0x4DFFFFFF),
+                          Colors.transparent,
+                        ],
+                        stops: [0.0, 0.5, 1.0],
+                      ),
+                    ),
+                  ),
                 ),
-                child: const Icon(
-                  Icons.graphic_eq,
-                  color: AppColors.accent,
-                  size: 32,
-                ),
-              ),
-              const SizedBox(height: 20),
+                const SizedBox(height: 20),
 
-              // Title
-              Text(
-                context.t('welcome.title'),
-                textAlign: TextAlign.center,
-                style: AppTypography.title.copyWith(
-                  fontWeight: FontWeight.w700,
+                // Title
+                Text(
+                  context.t('welcome.title'),
+                  textAlign: TextAlign.center,
+                  style: AppTypography.display.copyWith(
+                    fontSize: 30,
+                    color: palette.text,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 10),
+                const SizedBox(height: 4),
+                Text(
+                  context.t('app.credit').toUpperCase(),
+                  textAlign: TextAlign.center,
+                  style: AppTypography.eyebrow.copyWith(
+                    letterSpacing: 2.2,
+                    color: palette.text2,
+                  ),
+                ),
+                const SizedBox(height: 12),
 
-              // Description
-              Text(
-                context.t('welcome.description'),
-                textAlign: TextAlign.center,
-                style: AppTypography.body.copyWith(
-                  color: AppColors.textSecondary,
-                  height: 1.45,
+                // Description
+                Text(
+                  context.t('welcome.description'),
+                  textAlign: TextAlign.center,
+                  style: AppTypography.body.copyWith(
+                    color: palette.text2,
+                    height: 1.45,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 24),
+                const SizedBox(height: 24),
 
               // Name input field (only if userName is empty)
               if (isNameEmpty) ...[
@@ -153,6 +196,7 @@ class _WelcomeViewState extends State<WelcomeView> {
               ),
             ],
           ),
+        ),
         ),
       ),
     );

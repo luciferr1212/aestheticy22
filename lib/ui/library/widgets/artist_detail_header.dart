@@ -12,6 +12,7 @@ import '../../l10n/app_strings.dart';
 import '../../l10n/number_format.dart';
 import '../../shell/app_navigator.dart';
 import '../../theme/app_colors.dart';
+import '../../theme/app_palette.dart';
 import '../../theme/app_typography.dart';
 
 /// Calm deterministic gradients for artist avatar placeholders.
@@ -84,8 +85,9 @@ class ArtistDetailHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
     final displayName = context.displayArtist(artist.name);
-    final avatarSize = availableWidth < 520 ? 84.0 : 104.0;
+    final avatarSize = availableWidth < 520 ? 96.0 : 148.0;
     final albumCount = model?.albumCount ?? artist.albumCount;
     final trackCount = model?.trackCount ?? artist.trackCount;
 
@@ -126,13 +128,22 @@ class ArtistDetailHeader extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Text(
+                    context.t('nav.artists').toUpperCase(),
+                    style: AppTypography.eyebrow.copyWith(color: palette.text3),
+                  ),
+                  const SizedBox(height: 4),
                   BidiText(
                     displayName,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTypography.display.copyWith(letterSpacing: -0.5),
+                    style: AppTypography.display.copyWith(
+                      fontSize: availableWidth < 520 ? 32 : 44,
+                      letterSpacing: -0.9,
+                      color: palette.text,
+                    ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 6),
                   Text(
                     context.t(
                       'artist.headerStats',
@@ -145,7 +156,8 @@ class ArtistDetailHeader extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTypography.body.copyWith(
-                      color: AppColors.textMuted,
+                      color: palette.text2,
+                      fontFeatures: AppTypography.tabularFeatures,
                     ),
                   ),
                   const SizedBox(height: 12),

@@ -882,7 +882,10 @@ class _AestheticyAppState extends State<AestheticyApp> {
                 title: 'Aestheticy',
                 debugShowCheckedModeBanner: false,
                 locale: _localeController.locale,
-                theme: buildAppTheme(uiFont: _settingsStore.settings.uiFont),
+                theme: buildAppTheme(
+                  uiFont: _settingsStore.settings.uiFont,
+                  homeLook: _settingsStore.settings.homeLook,
+                ),
                 builder: (context, child) => MediaQuery(
                   data: MediaQuery.of(context).copyWith(
                     textScaler: TextScaler.linear(scaleFactor),

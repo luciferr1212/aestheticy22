@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../../theme/app_colors.dart';
+import '../../theme/app_palette.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_typography.dart';
 
-/// Card container grouping related settings rows under a section title.
+/// Card container grouping related settings rows under an eyebrow section title
+/// matching `.card.scard` in `design_ref/Settings.dc.html`.
 class SettingsCard extends StatelessWidget {
   /// Section heading text.
   final String title;
@@ -25,22 +26,29 @@ class SettingsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
       decoration: BoxDecoration(
-        color: AppColors.fillGlass,
-        borderRadius: BorderRadius.circular(AppSpacing.r16),
-        border: Border.all(color: AppColors.borderSubtle),
+        color: palette.glass1,
+        borderRadius: AppSpacing.br20,
+        border: Border.all(color: palette.stroke),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(title, style: AppTypography.title),
+          Text(
+            title,
+            style: AppTypography.title.copyWith(color: palette.text),
+          ),
           if (description != null) ...[
             const SizedBox(height: 4),
-            Text(description!, style: AppTypography.caption),
+            Text(
+              description!,
+              style: AppTypography.caption.copyWith(color: palette.text2),
+            ),
           ],
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           ...children,
         ],
       ),
@@ -69,19 +77,22 @@ class SettingsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
     return Row(
       children: [
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: AppTypography.bodyStrong),
+              Text(
+                title,
+                style: AppTypography.bodyStrong.copyWith(color: palette.text),
+              ),
               if (description != null) ...[
                 const SizedBox(height: 2),
                 Text(
                   description!,
-                  style: AppTypography.caption
-                      .copyWith(color: AppColors.textMuted),
+                  style: AppTypography.caption.copyWith(color: palette.text2),
                 ),
               ],
             ],
@@ -106,7 +117,7 @@ class SettingsSegmentedOption<T> {
   const SettingsSegmentedOption({required this.value, required this.label});
 }
 
-/// Glass pill segmented control used across settings sections.
+/// Glass pill segmented control matching `.seg` in `design_ref/aest.css`.
 class SettingsSegmentedControl<T> extends StatelessWidget {
   /// Currently selected value.
   final T value;
@@ -127,12 +138,13 @@ class SettingsSegmentedControl<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
     return Container(
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: AppColors.fillControl,
-        borderRadius: BorderRadius.circular(AppSpacing.r10),
-        border: Border.all(color: AppColors.borderSubtle),
+        color: palette.glass1,
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: palette.stroke),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -140,23 +152,23 @@ class SettingsSegmentedControl<T> extends StatelessWidget {
           final isSelected = opt.value == value;
           return InkWell(
             mouseCursor: SystemMouseCursors.click,
-            hoverColor: const Color(0x14FFFFFF),
-            borderRadius: BorderRadius.circular(AppSpacing.r10 - 2),
+            hoverColor: palette.glass2,
+            borderRadius: BorderRadius.circular(AppSpacing.r10),
             onTap: () => onChanged(opt.value),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
-                color: isSelected ? AppColors.accentFill : Colors.transparent,
-                borderRadius: BorderRadius.circular(AppSpacing.r10 - 2),
+                color: isSelected ? palette.glass3 : Colors.transparent,
+                borderRadius: BorderRadius.circular(AppSpacing.r10),
                 border: Border.all(
-                  color: isSelected ? AppColors.accent : Colors.transparent,
+                  color: isSelected ? palette.strokeHi : Colors.transparent,
                 ),
               ),
               child: Text(
                 opt.label,
                 style: AppTypography.caption.copyWith(
-                  color: isSelected ? AppColors.text : AppColors.textSecondary,
-                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                  color: isSelected ? palette.text : palette.text2,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),

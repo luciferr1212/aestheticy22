@@ -1,65 +1,97 @@
 import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
+import 'app_palette.dart';
 import 'app_spacing.dart';
 import 'app_typography.dart';
 
-/// Builds the default dark Material 3 theme for Aestheticy using design tokens.
-ThemeData buildAppTheme({String uiFont = 'system'}) {
+/// Builds the Material 3 theme for Aestheticy using `aest.css` design tokens
+/// and the active [homeLook] mode (`follow`, `vivid`, `dark`, `light`).
+ThemeData buildAppTheme({
+  String uiFont = 'system',
+  String homeLook = 'follow',
+}) {
   final isSystem = uiFont == 'system' || uiFont.isEmpty;
-  final effectiveFamily = isSystem ? 'Segoe UI Variable' : uiFont;
+  final effectiveFamily = isSystem ? 'Manrope' : uiFont;
   final effectiveFallback = isSystem
       ? AppTypography.fontFamilyFallback
-      : ['Segoe UI Variable', ...AppTypography.fontFamilyFallback];
+      : ['Manrope', ...AppTypography.fontFamilyFallback];
 
-  const colorScheme = ColorScheme.dark(
-    brightness: Brightness.dark,
-    surface: AppColors.surface,
-    onSurface: AppColors.text,
-    primary: AppColors.accent,
-    onPrimary: AppColors.base,
-    primaryContainer: AppColors.accentFill,
-    onPrimaryContainer: AppColors.text,
-    secondary: AppColors.accentSoft,
-    onSecondary: AppColors.base,
-    error: AppColors.danger,
-    onError: AppColors.base,
-    outline: AppColors.border,
-    outlineVariant: AppColors.borderSubtle,
-  );
+  final mode = HomeLookMode.fromString(homeLook);
+  final palette = AppPalette.forMode(mode);
+  final brightness = palette.isLight ? Brightness.light : Brightness.dark;
+
+  final colorScheme = palette.isLight
+      ? ColorScheme.light(
+          brightness: Brightness.light,
+          surface: palette.surface,
+          onSurface: palette.text,
+          primary: palette.accent,
+          onPrimary: palette.accentInk,
+          primaryContainer: palette.accent.withAlpha(42),
+          onPrimaryContainer: palette.text,
+          secondary: palette.accent,
+          onSecondary: palette.accentInk,
+          error: AppColors.danger,
+          onError: palette.bg,
+          outline: palette.stroke,
+          outlineVariant: palette.stroke,
+        )
+      : ColorScheme.dark(
+          brightness: Brightness.dark,
+          surface: palette.surface,
+          onSurface: palette.text,
+          primary: palette.accent,
+          onPrimary: palette.accentInk,
+          primaryContainer: palette.accent.withAlpha(66),
+          onPrimaryContainer: palette.text,
+          secondary: palette.accent,
+          onSecondary: palette.accentInk,
+          error: AppColors.danger,
+          onError: palette.bg,
+          outline: palette.stroke,
+          outlineVariant: palette.stroke,
+        );
 
   return ThemeData(
     useMaterial3: true,
-    brightness: Brightness.dark,
+    brightness: brightness,
     colorScheme: colorScheme,
-    scaffoldBackgroundColor: AppColors.base,
+    scaffoldBackgroundColor: palette.bg,
     splashFactory: NoSplash.splashFactory,
-    highlightColor: const Color(0x0AFFFFFF),
-    focusColor: const Color(0x33D3C9EA),
+    highlightColor: palette.glass1,
+    focusColor: palette.accent.withAlpha(52),
     fontFamily: effectiveFamily,
     fontFamilyFallback: effectiveFallback,
+    extensions: <ThemeExtension<dynamic>>[palette],
     textTheme: TextTheme(
       displayLarge: AppTypography.display.copyWith(
+        color: palette.text,
         fontFamily: effectiveFamily,
         fontFamilyFallback: effectiveFallback,
       ),
       titleLarge: AppTypography.title.copyWith(
+        color: palette.text,
         fontFamily: effectiveFamily,
         fontFamilyFallback: effectiveFallback,
       ),
       bodyLarge: AppTypography.bodyStrong.copyWith(
+        color: palette.text,
         fontFamily: effectiveFamily,
         fontFamilyFallback: effectiveFallback,
       ),
       bodyMedium: AppTypography.body.copyWith(
+        color: palette.text,
         fontFamily: effectiveFamily,
         fontFamilyFallback: effectiveFallback,
       ),
       bodySmall: AppTypography.caption.copyWith(
+        color: palette.text2,
         fontFamily: effectiveFamily,
         fontFamilyFallback: effectiveFallback,
       ),
       labelSmall: AppTypography.micro.copyWith(
+        color: palette.text3,
         fontFamily: effectiveFamily,
         fontFamilyFallback: effectiveFallback,
       ),
@@ -69,21 +101,23 @@ ThemeData buildAppTheme({String uiFont = 'system'}) {
       radius: const Radius.circular(AppSpacing.r10),
       thumbColor: WidgetStateProperty.resolveWith<Color>((states) {
         if (states.contains(WidgetState.dragged)) {
-          return AppColors.textSecondary;
+          return palette.text2;
         }
         if (states.contains(WidgetState.hovered)) {
-          return AppColors.textMuted;
+          return palette.text3;
         }
-        return AppColors.border;
+        return palette.strokeHi;
       }),
     ),
     tooltipTheme: TooltipThemeData(
       decoration: BoxDecoration(
-        color: const Color(0xDC1D1C25),
+        color: palette.isLight
+            ? const Color(0xF0FFFFFF)
+            : const Color(0xEB151922),
         borderRadius: AppSpacing.br10,
-        border: Border.all(color: AppColors.borderSubtle),
+        border: Border.all(color: palette.strokeHi),
       ),
-      textStyle: AppTypography.caption.copyWith(color: AppColors.text),
+      textStyle: AppTypography.caption.copyWith(color: palette.text),
       waitDuration: const Duration(milliseconds: 500),
     ),
     switchTheme: SwitchThemeData(
@@ -112,8 +146,11 @@ ThemeData buildAppTheme({String uiFont = 'system'}) {
         }),
       ),
     ),
-    popupMenuTheme: const PopupMenuThemeData(
-      mouseCursor: WidgetStatePropertyAll<MouseCursor>(SystemMouseCursors.click),
+    popupMenuTheme: PopupMenuThemeData(
+      color: palette.surface,
+      mouseCursor: const WidgetStatePropertyAll<MouseCursor>(
+        SystemMouseCursors.click,
+      ),
     ),
   );
 }

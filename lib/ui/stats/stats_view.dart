@@ -14,6 +14,7 @@ import '../settings/settings_store.dart';
 import '../settings/widgets/settings_components.dart';
 import '../shell/app_navigator.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_palette.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
 import 'stats_controller.dart';
@@ -190,6 +191,7 @@ class _StatsViewState extends State<StatsView> {
   }
 
   Widget _buildHeader(BuildContext context) {
+    final palette = AppPalette.of(context);
     return Wrap(
       alignment: WrapAlignment.spaceBetween,
       crossAxisAlignment: WrapCrossAlignment.center,
@@ -199,7 +201,7 @@ class _StatsViewState extends State<StatsView> {
         Text(
           context.t('stats.title'),
           key: const Key('stats_header_title'),
-          style: AppTypography.display.copyWith(color: AppColors.text),
+          style: AppTypography.display.copyWith(color: palette.text),
         ),
         Wrap(
           crossAxisAlignment: WrapCrossAlignment.center,

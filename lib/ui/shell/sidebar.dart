@@ -1,15 +1,20 @@
 import 'package:flutter/material.dart';
 
+import '../../features/collections/user_collections.dart';
 import '../glass/glass_surface.dart';
 import '../l10n/app_strings.dart';
+import '../l10n/number_format.dart';
 import '../settings/settings_store.dart';
-import '../theme/app_colors.dart';
+import '../theme/app_palette.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
 import 'app_navigator.dart';
 
-/// Navigation sidebar providing destination switching, brand header,
-/// and responsive compact mode toggle.
+/// Floating frosted-glass navigation rail matching `design_ref/Sidebar.dc.html`.
+///
+/// Renders at 240dp expanded (64dp compact) with rounded-28 corners,
+/// active pill highlight + 3px start-edge accent indicator bar, and live
+/// playlist count badges while preserving all existing destinations and keys.
 class Sidebar extends StatelessWidget {
   /// The application navigation coordinator.
   final AppNavigator navigator;
@@ -30,29 +35,44 @@ class Sidebar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final collections = UserCollectionsScope.maybeOf(context);
+    final listenable = collections != null
+        ? Listenable.merge([settingsStore, collections])
+        : settingsStore;
+
     return ListenableBuilder(
-      listenable: settingsStore,
+      listenable: listenable,
       builder: (context, _) {
         final settings = settingsStore.settings;
         final isCompact = settings.sidebarCompact;
         final reduceMotion = settings.reduceMotion;
 
-        final width = isCompact ? 64.0 : 208.0;
+        final width = isCompact ? 64.0 : 240.0;
         final animDuration =
-            reduceMotion ? Duration.zero : const Duration(milliseconds: 150);
+            reduceMotion ? Duration.zero : const Duration(milliseconds: 160);
+        final playlistCount = collections?.playlists.length ?? 0;
+        final playlistBadge = playlistCount > 0
+            ? context.formatCountLocalized(playlistCount)
+            : null;
 
         return AnimatedContainer(
           duration: animDuration,
+          curve: Curves.easeOutCubic,
           width: width,
           child: GlassSurface(
-            borderRadius: AppSpacing.r16,
-            margin: const EdgeInsetsDirectional.only(start: 12, top: 12, bottom: 12),
-            padding: const EdgeInsets.symmetric(vertical: 12),
+            density: GlassDensity.sidebar,
+            borderRadius: AppSpacing.r28,
+            margin: const EdgeInsetsDirectional.only(
+              start: 12,
+              top: 4,
+              bottom: 12,
+            ),
+            padding: const EdgeInsets.fromLTRB(10, 8, 10, 12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Brand header and compact toggle
-                _SidebarHeader(
+                // Compact toggle header
+                _SidebarCompactRow(
                   isCompact: isCompact,
                   onToggleCompact: () {
                     settingsStore.update(
@@ -60,7 +80,6 @@ class Sidebar extends StatelessWidget {
                     );
                   },
                 ),
-                const SizedBox(height: 12),
 
                 // Navigation sections
                 Expanded(
@@ -68,80 +87,75 @@ class Sidebar extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        if (!isCompact)
+                          _SectionHeader(title: context.t('nav.browse')),
                         _SidebarTile(
                           key: const Key('sidebar_home'),
                           icon: Icons.home_outlined,
-                          selectedIcon: Icons.home,
+                          selectedIcon: Icons.home_rounded,
                           title: context.t('nav.home'),
                           isCompact: isCompact,
                           isSelected: navigator.current == AppDestination.home,
                           onTap: () => navigator.navigateTo(AppDestination.home),
                         ),
-                        const SizedBox(height: 12),
-
-                        // Library section
-                        if (!isCompact)
-                          _SectionHeader(title: context.t('nav.library')),
                         _SidebarTile(
                           key: const Key('sidebar_albums'),
                           icon: Icons.album_outlined,
-                          selectedIcon: Icons.album,
+                          selectedIcon: Icons.album_rounded,
                           title: context.t('nav.albums'),
                           isCompact: isCompact,
                           isSelected:
                               navigator.current == AppDestination.albums ||
                               navigator.current == AppDestination.albumDetail,
-                          onTap: () => navigator.navigateTo(AppDestination.albums),
+                          onTap: () =>
+                              navigator.navigateTo(AppDestination.albums),
                         ),
                         _SidebarTile(
                           key: const Key('sidebar_artists'),
-                          icon: Icons.person_outline,
-                          selectedIcon: Icons.person,
+                          icon: Icons.person_outline_rounded,
+                          selectedIcon: Icons.person_rounded,
                           title: context.t('nav.artists'),
                           isCompact: isCompact,
                           isSelected:
                               navigator.current == AppDestination.artists ||
                               navigator.current == AppDestination.artistDetail,
-                          onTap: () => navigator.navigateTo(AppDestination.artists),
+                          onTap: () =>
+                              navigator.navigateTo(AppDestination.artists),
                         ),
                         _SidebarTile(
                           key: const Key('sidebar_tracks'),
                           icon: Icons.music_note_outlined,
-                          selectedIcon: Icons.music_note,
+                          selectedIcon: Icons.music_note_rounded,
                           title: context.t('nav.tracks'),
                           isCompact: isCompact,
-                          isSelected: navigator.current == AppDestination.tracks,
-                          onTap: () => navigator.navigateTo(AppDestination.tracks),
-                        ),
-                        _SidebarTile(
-                          key: const Key('sidebar_stats'),
-                          icon: Icons.insights_outlined,
-                          selectedIcon: Icons.insights,
-                          title: context.t('nav.stats'),
-                          isCompact: isCompact,
-                          isSelected: navigator.current == AppDestination.stats,
-                          onTap: () => navigator.navigateTo(AppDestination.stats),
+                          isSelected:
+                              navigator.current == AppDestination.tracks,
+                          onTap: () =>
+                              navigator.navigateTo(AppDestination.tracks),
                         ),
 
-                        const SizedBox(height: 16),
-                        // Yours section
+                        const SizedBox(height: 8),
                         if (!isCompact)
                           _SectionHeader(title: context.t('nav.yours')),
                         _SidebarTile(
                           key: const Key('sidebar_playlists'),
                           icon: Icons.queue_music_outlined,
-                          selectedIcon: Icons.queue_music,
+                          selectedIcon: Icons.queue_music_rounded,
                           title: context.t('nav.playlists'),
+                          trailingText: playlistBadge,
                           isCompact: isCompact,
                           isSelected:
                               navigator.current == AppDestination.playlists ||
-                              navigator.current == AppDestination.playlistDetail,
+                              navigator.current ==
+                                  AppDestination.playlistDetail ||
+                              navigator.current ==
+                                  AppDestination.smartPlaylistDetail,
                           onTap: () => navigator.openPlaylists(),
                         ),
                         _SidebarTile(
                           key: const Key('sidebar_favorites'),
-                          icon: Icons.favorite_border,
-                          selectedIcon: Icons.favorite,
+                          icon: Icons.favorite_border_rounded,
+                          selectedIcon: Icons.favorite_rounded,
                           title: context.t('nav.favorites'),
                           isCompact: isCompact,
                           isSelected:
@@ -150,31 +164,44 @@ class Sidebar extends StatelessWidget {
                         ),
                         _SidebarTile(
                           key: const Key('sidebar_recent'),
-                          icon: Icons.history,
-                          selectedIcon: Icons.history_toggle_off,
+                          icon: Icons.history_rounded,
+                          selectedIcon: Icons.history_rounded,
                           title: context.t('nav.recent'),
                           isCompact: isCompact,
-                          isSelected:
-                              navigator.current == AppDestination.recentlyPlayed,
+                          isSelected: navigator.current ==
+                              AppDestination.recentlyPlayed,
                           onTap: () => navigator.openRecentlyPlayed(),
                         ),
+                        _SidebarTile(
+                          key: const Key('sidebar_stats'),
+                          icon: Icons.bar_chart_rounded,
+                          selectedIcon: Icons.bar_chart_rounded,
+                          title: context.t('nav.stats'),
+                          isCompact: isCompact,
+                          isSelected:
+                              navigator.current == AppDestination.stats ||
+                              navigator.current == AppDestination.wrapped,
+                          onTap: () =>
+                              navigator.navigateTo(AppDestination.stats),
+                        ),
 
-                        const SizedBox(height: 16),
-                        // Tools section
+                        const SizedBox(height: 8),
                         if (!isCompact)
                           _SectionHeader(title: context.t('nav.tools')),
                         _SidebarTile(
                           key: const Key('sidebar_audio_lab'),
                           icon: Icons.science_outlined,
-                          selectedIcon: Icons.science,
+                          selectedIcon: Icons.science_rounded,
                           title: context.t('nav.audioLab'),
                           isCompact: isCompact,
-                          isSelected: navigator.current == AppDestination.audioLab,
-                          onTap: () => navigator.navigateTo(AppDestination.audioLab),
+                          isSelected:
+                              navigator.current == AppDestination.audioLab,
+                          onTap: () =>
+                              navigator.navigateTo(AppDestination.audioLab),
                         ),
                         _SidebarTile(
                           key: const Key('sidebar_last_fm'),
-                          icon: Icons.graphic_eq,
+                          icon: Icons.graphic_eq_rounded,
                           title: 'Last.fm',
                           isCompact: isCompact,
                           isSoon: true,
@@ -185,12 +212,11 @@ class Sidebar extends StatelessWidget {
                   ),
                 ),
 
-                const SizedBox(height: 8),
-                // Bottom items: Folders and Settings
+                const SizedBox(height: 6),
                 _SidebarTile(
                   key: const Key('sidebar_folders'),
                   icon: Icons.folder_outlined,
-                  selectedIcon: Icons.folder,
+                  selectedIcon: Icons.folder_rounded,
                   title: context.t('nav.folders'),
                   isCompact: isCompact,
                   isSelected: navigator.current == AppDestination.folders,
@@ -198,8 +224,8 @@ class Sidebar extends StatelessWidget {
                 ),
                 _SidebarTile(
                   key: const Key('sidebar_settings'),
-                  icon: Icons.settings_outlined,
-                  selectedIcon: Icons.settings,
+                  icon: Icons.tune_rounded,
+                  selectedIcon: Icons.tune_rounded,
                   title: context.t('nav.settings'),
                   isCompact: isCompact,
                   isSelected: navigator.current == AppDestination.settings,
@@ -214,26 +240,27 @@ class Sidebar extends StatelessWidget {
   }
 }
 
-class _SidebarHeader extends StatelessWidget {
+class _SidebarCompactRow extends StatelessWidget {
   final bool isCompact;
   final VoidCallback onToggleCompact;
 
-  const _SidebarHeader({
+  const _SidebarCompactRow({
     required this.isCompact,
     required this.onToggleCompact,
   });
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
     if (isCompact) {
       return Center(
         child: IconButton(
           key: const Key('sidebar_toggle_compact'),
-          tooltip: context.t('app.name'),
-          icon: const Icon(
-            Icons.menu_outlined,
-            color: AppColors.textSecondary,
-            size: 20,
+          tooltip: context.t('sidebar.toggleTooltip'),
+          icon: Icon(
+            Icons.menu_rounded,
+            color: palette.text2,
+            size: 19,
           ),
           onPressed: onToggleCompact,
         ),
@@ -241,38 +268,28 @@ class _SidebarHeader extends StatelessWidget {
     }
 
     return Padding(
-      padding: const EdgeInsetsDirectional.only(start: 16, end: 8),
+      padding: const EdgeInsetsDirectional.only(start: 12, end: 2, top: 2),
       child: Row(
         children: [
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'Aestheticy',
-                  style: AppTypography.title.copyWith(
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.2,
-                  ),
-                ),
-                const SizedBox(height: 1),
-                Text(
-                  'by mido',
-                  style: AppTypography.micro.copyWith(
-                    color: AppColors.textMuted,
-                  ),
-                ),
-              ],
+            child: Text(
+              context.t('app.credit'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.micro.copyWith(
+                color: palette.text3,
+                letterSpacing: 1.2,
+              ),
             ),
           ),
           IconButton(
             key: const Key('sidebar_toggle_compact'),
             tooltip: context.t('sidebar.toggleTooltip'),
-            icon: const Icon(
-              Icons.menu_open_outlined,
-              color: AppColors.textSecondary,
-              size: 20,
+            visualDensity: VisualDensity.compact,
+            icon: Icon(
+              Icons.menu_open_rounded,
+              color: palette.text2,
+              size: 18,
             ),
             onPressed: onToggleCompact,
           ),
@@ -289,29 +306,31 @@ class _SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
     return Padding(
       padding: const EdgeInsetsDirectional.only(
-        start: 16,
-        top: 8,
-        bottom: 4,
-        end: 16,
+        start: 12,
+        top: 10,
+        bottom: 6,
+        end: 12,
       ),
       child: Text(
         title.toUpperCase(),
-        style: AppTypography.micro.copyWith(
-          color: AppColors.textMuted,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 0.9,
+        style: AppTypography.eyebrow.copyWith(
+          fontSize: 11,
+          letterSpacing: 1.5,
+          color: palette.text3,
         ),
       ),
     );
   }
 }
 
-class _SidebarTile extends StatelessWidget {
+class _SidebarTile extends StatefulWidget {
   final IconData icon;
   final IconData? selectedIcon;
   final String title;
+  final String? trailingText;
   final bool isCompact;
   final bool isSelected;
   final bool isSoon;
@@ -322,6 +341,7 @@ class _SidebarTile extends StatelessWidget {
     required this.icon,
     this.selectedIcon,
     required this.title,
+    this.trailingText,
     required this.isCompact,
     this.isSelected = false,
     this.isSoon = false,
@@ -329,75 +349,102 @@ class _SidebarTile extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    final isEnabled = onTap != null && !isSoon;
-    final effectiveIcon =
-        (isSelected && selectedIcon != null) ? selectedIcon! : icon;
+  State<_SidebarTile> createState() => _SidebarTileState();
+}
 
-    final Color iconColor;
-    final Color textColor;
+class _SidebarTileState extends State<_SidebarTile> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final isEnabled = widget.onTap != null && !widget.isSoon;
+    final effectiveIcon = (widget.isSelected && widget.selectedIcon != null)
+        ? widget.selectedIcon!
+        : widget.icon;
+
+    final Color fgColor;
     if (!isEnabled) {
-      iconColor = AppColors.textMuted.withAlpha(120);
-      textColor = AppColors.textMuted.withAlpha(120);
-    } else if (isSelected) {
-      iconColor = AppColors.accent;
-      textColor = AppColors.accent;
+      fgColor = palette.text3.withAlpha(115);
+    } else if (widget.isSelected || _hovered) {
+      fgColor = palette.text;
     } else {
-      iconColor = AppColors.textSecondary;
-      textColor = AppColors.text;
+      fgColor = palette.text2;
     }
 
-    final tileContent = Container(
-      height: 38,
-      margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+    final Color bgColor;
+    if (widget.isSelected) {
+      bgColor = palette.glass3;
+    } else if (_hovered && isEnabled) {
+      bgColor = palette.glass2;
+    } else {
+      bgColor = Colors.transparent;
+    }
+
+    final tileBody = AnimatedContainer(
+      duration: const Duration(milliseconds: 140),
+      height: 42,
+      margin: const EdgeInsets.symmetric(vertical: 1),
       padding: EdgeInsetsDirectional.only(
-        start: isCompact ? 0 : 12,
-        end: isCompact ? 0 : 8,
+        start: widget.isCompact ? 0 : 12,
+        end: widget.isCompact ? 0 : 10,
       ),
       decoration: BoxDecoration(
-        color: isSelected ? const Color(0x3DD3C9EA) : Colors.transparent,
-        borderRadius: BorderRadius.circular(AppSpacing.r10),
+        color: bgColor,
+        borderRadius: BorderRadius.circular(13),
+        border: widget.isSelected
+            ? Border.all(color: palette.strokeHi, width: 1)
+            : null,
       ),
-      child: isCompact
+      child: widget.isCompact
           ? Center(
               child: Icon(
                 effectiveIcon,
-                color: iconColor,
-                size: 20,
+                color: widget.isSelected ? palette.accent : fgColor,
+                size: 19,
               ),
             )
           : Row(
               children: [
                 Icon(
                   effectiveIcon,
-                  color: iconColor,
-                  size: 20,
+                  color: widget.isSelected ? palette.accent : fgColor,
+                  size: 19,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    title,
+                    widget.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTypography.body.copyWith(
-                      color: textColor,
-                      fontWeight:
-                          isSelected ? FontWeight.w600 : FontWeight.w400,
+                      color: fgColor,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
-                if (isSoon)
+                if (widget.trailingText != null)
+                  Text(
+                    widget.trailingText!,
+                    style: AppTypography.tabularCaption.copyWith(
+                      fontSize: 12,
+                      color: palette.text3,
+                    ),
+                  )
+                else if (widget.isSoon)
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
                     decoration: BoxDecoration(
-                      color: const Color(0x1AFFFFFF),
+                      color: palette.glass2,
                       borderRadius: BorderRadius.circular(AppSpacing.r10),
                     ),
                     child: Text(
                       context.t('common.soon'),
                       style: AppTypography.micro.copyWith(
-                        color: AppColors.textMuted,
+                        color: palette.text3,
                         fontSize: 9.5,
                       ),
                     ),
@@ -409,18 +456,40 @@ class _SidebarTile extends StatelessWidget {
     return Semantics(
       button: true,
       enabled: isEnabled,
-      selected: isSelected,
-      label: title,
+      selected: widget.isSelected,
+      label: widget.title,
       child: Tooltip(
-        message: title,
-        waitDuration: isCompact ? const Duration(milliseconds: 300) : const Duration(seconds: 1),
-        child: InkWell(
-          mouseCursor:
+        message: widget.title,
+        waitDuration: widget.isCompact
+            ? const Duration(milliseconds: 300)
+            : const Duration(seconds: 1),
+        child: MouseRegion(
+          cursor:
               isEnabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
-          hoverColor: const Color(0x14FFFFFF),
-          borderRadius: BorderRadius.circular(AppSpacing.r10),
-          onTap: isEnabled ? onTap : null,
-          child: tileContent,
+          onEnter: (_) => setState(() => _hovered = true),
+          onExit: (_) => setState(() => _hovered = false),
+          child: GestureDetector(
+            onTap: isEnabled ? widget.onTap : null,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                tileBody,
+                if (widget.isSelected)
+                  PositionedDirectional(
+                    start: -10,
+                    top: 13,
+                    child: Container(
+                      width: 3,
+                      height: 16,
+                      decoration: BoxDecoration(
+                        color: palette.accent,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
     );

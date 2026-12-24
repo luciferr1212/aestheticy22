@@ -8,6 +8,7 @@ import '../../artist_names/artist_name_scope.dart';
 import '../../l10n/app_strings.dart';
 import '../../l10n/number_format.dart';
 import '../../theme/app_colors.dart';
+import '../../theme/app_palette.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_typography.dart';
 import '../album_year_grouping.dart';
@@ -58,8 +59,8 @@ class AlbumYearSectionHeader extends StatelessWidget {
   }
 }
 
-/// Square album grid tile.
-class SquareAlbumTile extends StatelessWidget {
+/// Square album grid tile matching `.tile` in `design_ref/aest.css`.
+class SquareAlbumTile extends StatefulWidget {
   /// Album summary item.
   final AlbumSummary album;
 
@@ -74,46 +75,61 @@ class SquareAlbumTile extends StatelessWidget {
   });
 
   @override
+  State<SquareAlbumTile> createState() => _SquareAlbumTileState();
+}
+
+class _SquareAlbumTileState extends State<SquareAlbumTile> {
+  bool _hovered = false;
+
+  @override
   Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
     return RepaintBoundary(
-      child: InkWell(
-        mouseCursor: SystemMouseCursors.click,
-        hoverColor: const Color(0x14FFFFFF),
-        borderRadius: BorderRadius.circular(AppSpacing.r12),
-        onTap: onTap,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            AspectRatio(
-              aspectRatio: 1.0,
-              child: AlbumCoverImage(
-                coverKey: album.coverKey,
-                borderRadius: AppSpacing.r12,
-                cacheSize: 180,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _hovered = true),
+        onExit: (_) => setState(() => _hovered = false),
+        child: GestureDetector(
+          onTap: widget.onTap,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AnimatedSlide(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOutCubic,
+                offset: _hovered ? const Offset(0, -0.025) : Offset.zero,
+                child: AspectRatio(
+                  aspectRatio: 1.0,
+                  child: AlbumCoverImage(
+                    coverKey: widget.album.coverKey,
+                    borderRadius: AppSpacing.r20,
+                    cacheSize: 220,
+                  ),
+                ),
               ),
-            ),
-            const SizedBox(height: 8),
-            BidiText(
-              album.album,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTypography.bodyStrong.copyWith(color: AppColors.text),
-            ),
-            const SizedBox(height: 2),
-            Builder(
-              builder: (context) {
-                final artist =
-                    context.displayArtist(album.displayArtist ?? album.albumArtist);
-                return BidiText(
-                  artist,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.caption
-                      .copyWith(color: AppColors.textSecondary),
-                );
-              },
-            ),
-          ],
+              const SizedBox(height: 10),
+              BidiText(
+                widget.album.album,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.bodyStrong.copyWith(color: palette.text),
+              ),
+              const SizedBox(height: 2),
+              Builder(
+                builder: (context) {
+                  final artist = context.displayArtist(
+                    widget.album.displayArtist ?? widget.album.albumArtist,
+                  );
+                  return BidiText(
+                    artist,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.caption.copyWith(color: palette.text2),
+                  );
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );

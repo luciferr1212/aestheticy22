@@ -228,6 +228,37 @@ class SettingsAppearanceSection extends StatelessWidget {
     return SettingsCard(
       title: context.t('settings.sectionAppearance'),
       children: [
+        // Home look (Follow song / Vivid / Dark / Light)
+        SettingsRow(
+          title: context.t('settings.homeLook'),
+          description: context.t('settings.homeLookSubtitle'),
+          control: SettingsSegmentedControl<String>(
+            value: settings.homeLook,
+            options: [
+              SettingsSegmentedOption(
+                value: 'follow',
+                label: context.t('home.look.follow'),
+              ),
+              SettingsSegmentedOption(
+                value: 'vivid',
+                label: context.t('home.look.vivid'),
+              ),
+              SettingsSegmentedOption(
+                value: 'dark',
+                label: context.t('home.look.dark'),
+              ),
+              SettingsSegmentedOption(
+                value: 'light',
+                label: context.t('settings.homeLookLight'),
+              ),
+            ],
+            onChanged: (val) {
+              settingsStore.update((s) => s.copyWith(homeLook: val));
+            },
+          ),
+        ),
+        const Divider(color: AppColors.borderSubtle, height: 24),
+
         // Glass quality
         SettingsRow(
           title: context.t('settings.glassQuality'),
