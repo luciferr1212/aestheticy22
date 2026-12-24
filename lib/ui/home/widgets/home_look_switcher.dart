@@ -40,8 +40,10 @@ class HomeLookSwitcher extends StatelessWidget {
           borderRadius: BorderRadius.circular(13),
           border: Border.all(color: palette.stroke),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
+        child: Wrap(
+          spacing: 2,
+          runSpacing: 2,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             for (final (value, labelKey) in _modes)
               _LookSegmentButton(
